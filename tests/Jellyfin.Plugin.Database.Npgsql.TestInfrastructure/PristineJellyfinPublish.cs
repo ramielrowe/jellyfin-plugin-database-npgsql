@@ -16,11 +16,28 @@ public sealed record PristineJellyfinPublishOptions
     public const string ArchiveEnvironmentVariable = "JELLYFIN_NPGSQL_TEST_HOST_ARCHIVE";
     public const string Sha256EnvironmentVariable = "JELLYFIN_NPGSQL_TEST_HOST_SHA256";
 
+    public const string PredecessorPublishDirectoryEnvironmentVariable = "JELLYFIN_NPGSQL_TEST_PREDECESSOR_HOST_PUBLISH";
+    public const string PredecessorSha256EnvironmentVariable = "JELLYFIN_NPGSQL_TEST_PREDECESSOR_HOST_SHA256";
+
     public string? PublishDirectory { get; init; }
 
     public string? ArchivePath { get; init; }
 
     public required string Sha256 { get; init; }
+
+    public static PristineJellyfinPublishOptions FromPredecessorEnvironment()
+    {
+        var directory = Environment.GetEnvironmentVariable(PredecessorPublishDirectoryEnvironmentVariable);
+        var hash = Environment.GetEnvironmentVariable(PredecessorSha256EnvironmentVariable);
+        if (string.IsNullOrWhiteSpace(directory) || string.IsNullOrWhiteSpace(hash))
+        {
+            throw new InvalidOperationException(
+                $"Set {PredecessorPublishDirectoryEnvironmentVariable} and {PredecessorSha256EnvironmentVariable} "
+                + "to the integrity-pinned Jellyfin 12.2 publish for the immutable predecessor upgrade proof.");
+        }
+
+        return new PristineJellyfinPublishOptions { PublishDirectory = directory, Sha256 = hash };
+    }
 
     public static PristineJellyfinPublishOptions FromEnvironment()
     {

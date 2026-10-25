@@ -19,10 +19,11 @@
   </ItemGroup>
 
   <ItemGroup Label="Host-provided compile contracts">
-    <PackageReference Include="Jellyfin.Database.Implementations" ExcludeAssets="runtime" Private="false" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore" ExcludeAssets="runtime" Private="false" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" ExcludeAssets="runtime" Private="false" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" ExcludeAssets="runtime" Private="false" />
+    <!-- Preserve the historical binary when the current release changes host contracts. -->
+    <PackageReference Include="Jellyfin.Database.Implementations" VersionOverride="12.2.0" ExcludeAssets="runtime" Private="false" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" VersionOverride="10.0.11" ExcludeAssets="runtime" Private="false" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" VersionOverride="10.0.11" ExcludeAssets="runtime" Private="false" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" VersionOverride="10.0.11" ExcludeAssets="runtime" Private="false" />
   </ItemGroup>
 
   <ItemGroup Label="Plugin-shipped runtime dependencies">

@@ -3,8 +3,8 @@ ARG RUNTIME_IMAGE=public.ecr.aws/docker/library/debian:bookworm-slim@sha256:a467
 
 FROM ${DOTNET_SDK_IMAGE} AS build
 
-ARG PLUGIN_VERSION=0.1.4.0
-ARG INSTALLATION_DIRECTORY="Npgsql Database_0.1.4.0"
+ARG PLUGIN_VERSION=0.1.5.0
+ARG INSTALLATION_DIRECTORY="Npgsql Database_0.1.5.0"
 
 WORKDIR /src
 

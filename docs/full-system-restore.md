@@ -2,7 +2,7 @@
 
 ## Unsupported operation
 
-Jellyfin 12.2 full-system restore is unsupported whenever this Npgsql provider
+Jellyfin 12.3 full-system restore is unsupported whenever this Npgsql provider
 is selected. The restriction is intentional and applies to every archive and
 every stock entry point:
 

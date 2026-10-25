@@ -26,7 +26,7 @@ jobs:
 
   vanilla-jellyfin-black-box:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 75
     env:
       # The verifier runs from the plugin checkout and uses this same path.
       NUGET_PACKAGES: ${{ github.workspace }}/plugin/.packages
@@ -37,8 +37,13 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: jellyfin/jellyfin
-          ref: ca0f16eb7c195f720a1493ed469a27c4657db0c6
+          ref: 06de749d435e2d0be0c5119a41f2300fdd7143e5
           path: jellyfin
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: jellyfin/jellyfin
+          ref: ca0f16eb7c195f720a1493ed469a27c4657db0c6
+          path: predecessor-jellyfin
       - uses: ./plugin/.github/actions/setup-dotnet-sdk
         with:
           cache-dependency-path: |
@@ -46,12 +51,27 @@ jobs:
             jellyfin/**/packages.lock.json
       - name: Publish untouched pinned Jellyfin host
         run: dotnet publish jellyfin/Jellyfin.Server/Jellyfin.Server.csproj --configuration Release --output host --no-self-contained
+      - name: Publish untouched predecessor Jellyfin 12.2 host
+        run: dotnet publish predecessor-jellyfin/Jellyfin.Server/Jellyfin.Server.csproj --configuration Release --output predecessor-host --no-self-contained
       - name: Hash vanilla host
         working-directory: plugin
         run: |
           dotnet restore Jellyfin.Plugin.Database.Npgsql.slnx --locked-mode
-          dotnet build tests/Jellyfin.Plugin.Database.Npgsql.TestHarness/Jellyfin.Plugin.Database.Npgsql.TestHarness.csproj --configuration Release --no-restore
+          dotnet build Jellyfin.Plugin.Database.Npgsql.slnx --configuration Release --no-restore
           dotnet tests/Jellyfin.Plugin.Database.Npgsql.TestHarness/bin/Release/net10.0/Jellyfin.Plugin.Database.Npgsql.TestHarness.dll hash-publish ../host > .host-sha256
+          dotnet tests/Jellyfin.Plugin.Database.Npgsql.TestHarness/bin/Release/net10.0/Jellyfin.Plugin.Database.Npgsql.TestHarness.dll hash-publish ../predecessor-host > .predecessor-host-sha256
+          dotnet msbuild build/Package.proj -target:Package -property:Configuration=Release
+      - name: Qualify PostgreSQL and the 12.2 to 12.3 host upgrade
+        working-directory: plugin
+        env:
+          JELLYFIN_NPGSQL_TEST_USE_CONTAINER: 'true'
+          JELLYFIN_NPGSQL_TEST_REQUIRED: 'true'
+          JELLYFIN_NPGSQL_TEST_HOST_PUBLISH: ${{ github.workspace }}/host
+          JELLYFIN_NPGSQL_TEST_PREDECESSOR_HOST_PUBLISH: ${{ github.workspace }}/predecessor-host
+        run: |
+          export JELLYFIN_NPGSQL_TEST_HOST_SHA256="$(cat .host-sha256)"
+          export JELLYFIN_NPGSQL_TEST_PREDECESSOR_HOST_SHA256="$(cat .predecessor-host-sha256)"
+          dotnet test --project tests/Jellyfin.Plugin.Database.Npgsql.IntegrationTests/Jellyfin.Plugin.Database.Npgsql.IntegrationTests.csproj --configuration Release --no-build
       - name: Verify relocated ZIP on vanilla Jellyfin and PostgreSQL 16
         working-directory: plugin
         env:

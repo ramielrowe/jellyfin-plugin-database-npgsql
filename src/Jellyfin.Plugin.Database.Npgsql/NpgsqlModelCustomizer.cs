@@ -26,7 +26,7 @@ public sealed class NpgsqlModelCustomizer(ModelCustomizerDependencies dependenci
     /// <summary>The annotation identifying the audited vanilla model contract.</summary>
     internal const string ModelContractAnnotation = "JellyfinNpgsql:ModelContract";
 
-    /// <summary>The exact vanilla model contract supported by this release.</summary>
+    /// <summary>The schema contract, unchanged from the audited 12.2 model in Jellyfin 12.3.</summary>
     internal const string ModelContract = "jellyfin-12.2-model-v1";
 
     /// <inheritdoc />
@@ -311,7 +311,7 @@ public sealed class NpgsqlModelCustomizer(ModelCustomizerDependencies dependenci
         if (unsafeIndexes.Count > 0)
         {
             throw new InvalidOperationException(
-                "The Jellyfin 12.2 database model no longer matches the Npgsql plugin's audited text-index contract. "
+                "The Jellyfin 12.3 database model no longer matches the Npgsql plugin's audited text-index contract. "
                 + "Refusing to build a model which can reject valid long text. Unexpected B-tree members: "
                 + string.Join("; ", unsafeIndexes.Order(StringComparer.Ordinal)));
         }
@@ -355,6 +355,6 @@ public sealed class NpgsqlModelCustomizer(ModelCustomizerDependencies dependenci
 
     private static InvalidOperationException ModelDrift(string detail)
         => new(
-            "The Jellyfin database model is not the exact 12.2 shape supported by "
+            "The Jellyfin database model is not the exact 12.3 shape supported by "
             + $"{PluginMetadata.Name} {PluginMetadata.Version}: {detail}. No schema operation was attempted.");
 }

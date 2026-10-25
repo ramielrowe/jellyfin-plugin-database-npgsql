@@ -22,7 +22,7 @@ namespace Jellyfin.Plugin.Database.Npgsql;
 internal sealed class NpgsqlFinalizedModelContract : IModelFinalizedConvention
 {
     /// <summary>The reviewed complete finalized-model SHA-256.</summary>
-    internal const string ExpectedSha256 = "3A1CF5F43269EB4987B3E762B380BF8A2D39F639BB69049F3594AEC076257F5E";
+    internal const string ExpectedSha256 = "87276F4BCA673CC9920AAC1108ED6CB2727951343FB30A6896C1E0A6536D637F";
 
     /// <inheritdoc />
     public IModel ProcessModelFinalized(IModel model)

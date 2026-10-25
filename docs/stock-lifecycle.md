@@ -1,7 +1,7 @@
 # Stock Jellyfin lifecycle validation
 
 The lifecycle proof runs the packaged provider against an integrity-pinned,
-untouched Jellyfin 12.2 publish and a restricted PostgreSQL 16.6 login. The
+untouched Jellyfin 12.3 publish and a restricted PostgreSQL 16.6 login. The
 host publish is copied into an ownership-marked repository-local case, hashed
 before use, and hashed again after every process. Plugin, configuration, data,
 cache, media, logs, migration backups, and PostgreSQL all remain outside the
@@ -20,14 +20,14 @@ and the test name any other toolchain, and CI installs exactly that SDK from a
 checksum-pinned archive (`.github/actions/setup-dotnet-sdk`). The fixture project can compile only `source-tree/**/*.cs`, so a change
 to the current production tree cannot silently change the predecessor. The test
 also records the SHA-256 of both predecessor and current ZIPs,
-installs the predecessor before first start, and writes vanilla
+installs the predecessor on its matching Jellyfin 12.2 host before first start, and writes vanilla
 `PLUGIN_PROVIDER` configuration. It completes setup over HTTP, creates two
 users, adds and scans a metadata-rich movie library, shuts down through the
 public API, and proves the exact 51-row history.
-It then installs `0.1.4.0` in its versioned folder, atomically rewrites
+It then installs `0.1.5.0` in its versioned folder, atomically rewrites
 `database.xml`, launches a fresh process, and proves the UUID aggregate
-migration is the only new database migration. A third fresh process proves the
-52-row code/database history is idempotent and the users and media remain
+and text-interning migrations are the only new database migrations. A third
+fresh process proves the 53-row code/database history is idempotent and the users and media remain
 available through the public API. No SQLite database file may appear.
 
 The same real-host case also proves an interrupted side-by-side staging leaves
@@ -51,19 +51,22 @@ Npgsql runtime binaries; the fixture supplies its own provider assembly,
 dependency manifest, metadata, and shorter migration lineage. Any dependency
 binary change changes the asserted predecessor ZIP hash and fails the audit.
 
-## Supported-host upgrade limitation
+## Host-version upgrade
 
-This release deliberately supports the exact `Jellyfin.Database.Implementations`
-ABI `12.2.0.0`, not an untested `12.2.x` range. Jellyfin tag `v12.2` and the
-`release-12.z` ref both resolve to the single commit
-`ca0f16eb7c195f720a1493ed469a27c4657db0c6`; there is no second immutable,
-supported 12.2 host release to use as a genuine host-version upgrade fixture.
-The next available host line reports ABI `13.0.0.0` and is intentionally rejected
-before connection parsing. Consequently this release proves plugin `0.0.9.0` to
-`0.1.4.0` upgrade plus restart on the one supported stock host, and explicitly
-does not claim a host-version upgrade. A second supported host must be added to
-the integrity manifest and exercised against the same plugin/data/history/API
-state before the compatibility contract can be widened.
+The current package supports only database ABI `12.3.0.0` at Jellyfin tag
+`v12.3`, commit `06de749d435e2d0be0c5119a41f2300fdd7143e5`.
+The immutable predecessor continues to compile against its original 12.2/EF
+10.0.11 contracts and runs on a separately integrity-pinned vanilla 12.2 host
+(commit `ca0f16eb7c195f720a1493ed469a27c4657db0c6`). The upgrade test
+switches host and provider together while retaining the same configuration,
+PostgreSQL database, users, library, and migration history. Both pristine hosts
+are hashed again after use.
+
+Selecting the predecessor package on the 12.3 host must fail before database
+access. The rollback phase restores both the 12.2 host and predecessor package;
+this is a bounded test of this exact historical lineage, not an operator recovery
+claim after arbitrary schema migrations. Development ABI `13.0.0.0` remains
+unsupported and rejected before connection parsing.
 
 ## Failure and recovery matrix
 

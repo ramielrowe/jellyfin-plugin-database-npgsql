@@ -116,6 +116,8 @@ and host-integrity verification:
 ```sh
 export JELLYFIN_NPGSQL_TEST_HOST_PUBLISH=/path/to/vanilla-jellyfin-publish
 export JELLYFIN_NPGSQL_TEST_HOST_SHA256=REPLACE_WITH_HASH_PRINTED_ABOVE
+export JELLYFIN_NPGSQL_TEST_PREDECESSOR_HOST_PUBLISH=/path/to/vanilla-jellyfin-12.2-publish
+export JELLYFIN_NPGSQL_TEST_PREDECESSOR_HOST_SHA256=REPLACE_WITH_PREDECESSOR_HASH_PRINTED_BY_HELPER
 dotnet test --project tests/Jellyfin.Plugin.Database.Npgsql.IntegrationTests/Jellyfin.Plugin.Database.Npgsql.IntegrationTests.csproj \
   --filter 'FullyQualifiedName~PristineHostOptInTests'
 ```

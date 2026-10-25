@@ -5,17 +5,17 @@ Date: 2026-10-09
 Bead: `jellyfin-38k.7`
 
 The release assembly owns a PostgreSQL-only EF migration lineage for the exact
-vanilla Jellyfin 12.2 model finalized by the provider. It does not copy the
+vanilla Jellyfin 12.3 model finalized by the provider. It does not copy the
 discarded built-in PostgreSQL migrations: the checked-in baseline and snapshot
-were freshly generated through the standalone design-time project from published
-packages. They contain the five shadow `InternId` properties and no host-added
+were originally generated from published Jellyfin 12.2 packages through the
+standalone design-time project. The 12.3 model retains that schema and lineage. They contain the five shadow `InternId` properties and no host-added
 digest CLR members.
 
 The design project is `tools/Jellyfin.Plugin.Database.Npgsql.Migrations`. It is
 not packaged. Its `IDesignTimeDbContextFactory<JellyfinDbContext>` uses the
 published Jellyfin database contract plus the provider's production model
 services, so the workflow remains valid after this directory is moved to its own
-repository. A local .NET tool manifest pins `dotnet-ef` 10.0.11. Run:
+repository. A local .NET tool manifest pins `dotnet-ef` 10.0.12. Run:
 
 ```sh
 ./scripts/verify-migrations.sh
@@ -68,7 +68,7 @@ they require no extension or elevated privilege.
 path; a missing value takes a transaction-scoped table write lock before creating
 trie nodes, preventing inverse-order callers from deadlocking inside an explicit
 Jellyfin transaction. The rollback restores the predecessor function. This is a
-provider migration for the unchanged Jellyfin 12.2 database ABI and requires no
+provider migration originally introduced for the Jellyfin 12.2 database ABI and requires no
 host patch. The guarantee applies to Jellyfin's default `READ COMMITTED`
 transactions; custom stronger isolation can retain a pre-wait snapshot and may
 still require retrying the complete owning operation.
@@ -79,10 +79,10 @@ Vanilla Jellyfin deliberately stores code-migration IDs and EF migration IDs in
 the same `__EFMigrationsHistory` table. The plugin's IDs use their own timestamp
 and names and preserve unrelated history rows on upgrade or downgrade.
 
-This release pins all 49 Jellyfin 12.2 code-migration IDs in
+This release pins all 49 Jellyfin 12.3 code-migration IDs in
 `NpgsqlHostMigrationAudit`. The classification was audited against the migration
-attributes in the exact supported Jellyfin 12.2 source commit
-`ca0f16eb7c195f720a1493ed469a27c4657db0c6`: five routines have
+attributes in the exact supported Jellyfin 12.3 source commit
+`06de749d435e2d0be0c5119a41f2300fdd7143e5`: five routines have
 `RunMigrationOnSetup = true`, and the other 44 are seeded into history on a fresh
 setup. Provider initialization reflects the loaded `jellyfin` assembly and
 rejects additions, removals, and duplicates before reading configuration or

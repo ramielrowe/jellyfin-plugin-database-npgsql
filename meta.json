@@ -8,8 +8,8 @@
   "imageUrl": "",
   "versions": [],
   "status": "Active",
-  "targetAbi": "12.2.0.0",
-  "version": "0.1.4.0",
+  "targetAbi": "12.3.0.0",
+  "version": "0.1.5.0",
   "changelog": "Prevents lost metadata saves when concurrent refreshes rewrite the same item's provider IDs, which previously failed with a BaseItemProviders unique-key violation.",
   "autoUpdate": false,
   "assemblies": [

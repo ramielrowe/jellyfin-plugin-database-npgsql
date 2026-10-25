@@ -40,6 +40,13 @@ public sealed class JellyfinHostLayout
 
     public string CollectedLogDirectory { get; }
 
+    /// <summary>Uses another integrity-pinned host with the same persisted runtime layout.</summary>
+    internal JellyfinHostLayout WithPublish(PristineJellyfinPublish publish)
+    {
+        ArgumentNullException.ThrowIfNull(publish);
+        return new JellyfinHostLayout(RunRoot, publish);
+    }
+
     public static JellyfinHostLayout Create(string artifactRoot, PristineJellyfinPublish publish, string? workerId = null)
     {
         var safeWorker = new string((workerId ?? "worker").Select(character => char.IsAsciiLetterOrDigit(character) ? character : '_').ToArray());

@@ -4,7 +4,14 @@ Date: 2026-10-09
 
 Bead: `jellyfin-38k.6`
 
-The plugin replaces Jellyfin 12.2's EF model customizer through public EF Core
+The 12.3 qualification uses EF Core 10.0.12. Its complete model fingerprint is
+`87276F4BCA673CC9920AAC1108ED6CB2727951343FB30A6896C1E0A6536D637F`.
+The only difference from the reviewed 12.2 representation is EF's `ProductVersion`
+annotation (`10.0.11` to `10.0.12`): reverting that annotation reproduces the prior
+hash exactly. The schema contract retains its original `jellyfin-12.2-model-v1`
+identifier and the existing migration snapshot; no schema migration is needed.
+
+The plugin replaces Jellyfin 12.3's EF model customizer through public EF Core
 services. Its customizer runs after the unchanged host model and verifies the
 expected properties, keys, and indexes. A separate public EF finalized-model
 convention hashes the complete normalized long metadata representation plus all
@@ -64,7 +71,7 @@ stock retry-strategy transaction guard. A transient error aborts that explicit
 transaction and is returned to its owner; individual commands are never replayed
 inside it because doing so could duplicate effects.
 
-Item persistence needs one narrower conflict-resolution path. Jellyfin 12.2's
+Item persistence needs one narrower conflict-resolution path. Jellyfin 12.3's
 `ItemPersistenceService.UpdateOrInsertItems` reads the existing `ItemValues`, then
 adds each missing value and its `ItemValuesMap` rows inside a caller-owned
 transaction. Concurrent scans can both observe a new tag as missing. Retrying the
@@ -134,7 +141,7 @@ future offline, migration-versioned rebuild which reconstructs every owning
 
 `NpgsqlQueryExpressionInterceptor` is a public EF Core 10
 `IQueryExpressionInterceptor`. It rewrites only expression shapes which an
-unchanged Jellyfin 12.2 host actually supplies:
+unchanged Jellyfin 12.3 host actually supplies:
 
 - Three-argument `EF.Functions.Like(match, pattern)` becomes a mapped function
   which folds ASCII `A-Z` only and emits PostgreSQL `ESCAPE ''`, matching SQLite's
@@ -263,11 +270,12 @@ rewrite path must still fail. With the interceptor unregistered, the same test f
 with the production 23505 on `IX_BaseItemProviders_ItemId_ProviderIdInternId`.
 
 No Jellyfin host patch or schema migration is required: the resolvers are provider
-runtime behavior and remain pinned to the existing Jellyfin database ABI
+runtime behavior. They originally shipped for Jellyfin database ABI
 12.2.0.0. The already-published 0.1.1.0 binary contains none of them, and 0.1.3.0
-lacks the provider resolver; both remain affected. The fixes ship as plugin
-0.1.4.0; select its new versioned installation directory rather than overwriting
-an installed older directory in place. The normal package/host compatibility and
+lacks the provider resolver; both remain affected. The fixes first shipped as plugin
+0.1.4.0 for Jellyfin 12.2. Plugin 0.1.5.0 carries the same resolvers to the
+audited 12.3 host; select its new versioned installation directory rather than
+overwriting an installed older directory in place. The normal package/host compatibility and
 rollback rules still apply.
 
 The checked-in migration reproduces this finalized model exactly. It installs

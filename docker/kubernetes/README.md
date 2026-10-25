@@ -1,7 +1,7 @@
 # Kubernetes plugin seed image
 
 This directory publishes a small, **init-container-only** image containing the
-exact seven files for plugin `0.1.4.0` and an atomic installer. It is intended
+exact seven files for plugin `0.1.5.0` and an atomic installer. It is intended
 to run before the unmodified, qualified LinuxServer Jellyfin image. It is not a
 Jellyfin server image and is not supported by LinuxServer.io or Jellyfin.
 
@@ -21,13 +21,13 @@ deliberately fails its anonymous-access check until it is.
 
 [`deployment.yaml`](deployment.yaml) is an intentionally explicit starting
 point. Replace both PVC names and the seed-image digest. It pins the only
-qualified stock image: LinuxServer Jellyfin `12.2ubu2604-ls53`, Jellyfin ABI
-`12.2.0.0`, on `amd64`. It uses one replica and `Recreate`; do not permit two
+qualified stock image: LinuxServer Jellyfin `12.3ubu2604-ls56`, Jellyfin ABI
+`12.3.0.0`, on `amd64`. It uses one replica and `Recreate`; do not permit two
 Jellyfin Pods or two seed writers to share this config volume.
 
 Before the **first** Pod starts, the external config PVC must already contain a
 valid `/config/database.xml` selecting `PLUGIN_PROVIDER`, plugin name
-`Npgsql Database_0.1.4.0`, and assembly
+`Npgsql Database_0.1.5.0`, and assembly
 `Jellyfin.Plugin.Database.Npgsql.dll`. Follow the
 [operator guide](../../docs/operator-guide.md). The seed image does not create
 that file, provision PostgreSQL, create a database or role, migrate SQLite, or

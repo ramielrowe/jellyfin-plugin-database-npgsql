@@ -484,7 +484,12 @@ public sealed class StockServerLifecycleTests
                 PristineJellyfinPublishOptions.FromEnvironment(),
                 Path.Combine(artifacts.CaseDirectory, "host"),
                 cancellationToken);
+            var predecessorPublish = await PristineJellyfinPublish.CreateAsync(
+                PristineJellyfinPublishOptions.FromPredecessorEnvironment(),
+                Path.Combine(artifacts.CaseDirectory, "predecessor-host"),
+                cancellationToken);
             var layout = JellyfinHostLayout.Create(artifacts.CaseDirectory, publish, "stock-lifecycle");
+            var predecessorLayout = layout.WithPublish(predecessorPublish);
             var currentPackage = Path.Combine(
                 repositoryRoot,
                 "artifacts",
@@ -517,7 +522,7 @@ public sealed class StockServerLifecycleTests
             string adminToken;
 
             await using (var predecessor = JellyfinHostProcess.StartForRestartableLifecycle(
-                layout,
+                predecessorLayout,
                 httpPort,
                 redactor,
                 ffmpeg))
@@ -596,7 +601,7 @@ public sealed class StockServerLifecycleTests
             {
                 layout.WriteNetworkConfiguration(interruptedHttpPort.Port, interruptedHttpsPort.Port);
                 await using var interrupted = JellyfinHostProcess.StartForRestartableLifecycle(
-                    layout,
+                    predecessorLayout,
                     interruptedHttpPort,
                     redactor,
                     ffmpeg);
@@ -668,7 +673,7 @@ public sealed class StockServerLifecycleTests
 
             // A deliberate package rollback removes the newer duplicate-GUID
             // ordinary plugin from discovery and selects the restored exact
-            // predecessor directory. The database retains the newer lineage;
+            // predecessor directory and its matching 12.2 host. The database retains the newer lineage;
             // operators must use the migration snapshot when an actual schema
             // rollback is required.
             var heldCurrentForRollback = Path.Combine(artifacts.CaseDirectory, "held-current-for-rollback");
@@ -679,11 +684,30 @@ public sealed class StockServerLifecycleTests
                 PluginMetadata.AssemblyFileName);
             try
             {
+                using (var mismatchedHttpPort = LoopbackPortReservation.Acquire(leaseRoot))
+                using (var mismatchedHttpsPort = LoopbackPortReservation.Acquire(leaseRoot))
+                {
+                    layout.WriteNetworkConfiguration(mismatchedHttpPort.Port, mismatchedHttpsPort.Port);
+                    await using var mismatched = JellyfinHostProcess.StartForRestartableLifecycle(
+                        layout,
+                        mismatchedHttpPort,
+                        redactor,
+                        ffmpeg);
+                    await mismatched.WaitForExpectedStartupFailureAsync(TimeSpan.FromSeconds(30), cancellationToken);
+                    await mismatched.TerminateAsync();
+                    Assert.Contains(
+                        "supports Jellyfin database ABI 12.2.x; the host loaded 12.3.0.0",
+                        ReadCollectedLogs(layout),
+                        StringComparison.Ordinal);
+                    Assert.Equal(upgradedHistory, await ReadHistoryAsync(database.RuntimeConnectionString, cancellationToken));
+                    Assert.Empty(FindSqliteFiles(layout));
+                }
+
                 using var rollbackHttpPort = LoopbackPortReservation.Acquire(leaseRoot);
                 using var rollbackHttpsPort = LoopbackPortReservation.Acquire(leaseRoot);
                 layout.WriteNetworkConfiguration(rollbackHttpPort.Port, rollbackHttpsPort.Port);
                 await using var rollback = JellyfinHostProcess.StartForRestartableLifecycle(
-                    layout,
+                    predecessorLayout,
                     rollbackHttpPort,
                     redactor,
                     ffmpeg);
@@ -848,8 +872,9 @@ public sealed class StockServerLifecycleTests
 
             Assert.Empty(FindSqliteFiles(layout));
             await publish.VerifyUnchangedAsync(cancellationToken);
+            await predecessorPublish.VerifyUnchangedAsync(cancellationToken);
             Console.WriteLine(
-                $"Stock lifecycle PASS: host={publish.IntegrityHash}; predecessor={predecessorHash}; current={currentHash}; "
+                $"Stock lifecycle PASS: host={publish.IntegrityHash}; predecessorHost={predecessorPublish.IntegrityHash}; predecessor={predecessorHash}; current={currentHash}; "
                 + $"history={upgradedHistory.Length}; database={database.SanitizedRuntimeConnectionString}");
         }
         catch (Exception exception)

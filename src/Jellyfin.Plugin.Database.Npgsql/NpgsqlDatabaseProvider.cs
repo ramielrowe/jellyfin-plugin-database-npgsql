@@ -250,7 +250,7 @@ public partial class NpgsqlDatabaseProvider : IJellyfinDatabaseProvider
     /// <param name="version">The host database assembly version.</param>
     /// <returns><see langword="true" /> when the ABI is supported.</returns>
     internal static bool SupportsHostDatabaseAbi(Version version)
-        => version == new Version(12, 2, 0, 0);
+        => version == new Version(PluginMetadata.SupportedDatabaseAbi);
 
     /// <summary>Detects Jellyfin's public command-line full-system restore entry point without reading its archive path.</summary>
     /// <param name="arguments">The process command line.</param>
