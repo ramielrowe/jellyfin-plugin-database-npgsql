@@ -152,6 +152,14 @@ double-forks, wrong identity data, and inherited secret output. Initialization
 fails closed when pidfds or subreaper containment are unavailable; no change to
 the vanilla Jellyfin publish is required.
 
+Every harness API request first proves that the launched process group owns the
+single loopback listener on its leased endpoint, and proves it again after the
+response headers arrive. The graceful-shutdown request is the one exception to
+the second check: a successful `System/Shutdown` lets Jellyfin close its listener
+and exit before the response is inspected, so a missing listener, a closing
+socket held by no process, or an exited host is accepted there. A listener held
+by any other process group is still rejected.
+
 ## Packaged plugin black-box proof
 
 The checked-in predecessor, three-process upgrade/restart proof, and lifecycle

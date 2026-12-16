@@ -305,7 +305,7 @@ public sealed class JellyfinHostProcess : IAsyncDisposable
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "System/Shutdown");
         request.Headers.TryAddWithoutValidation("Authorization", "MediaBrowser Token=\"" + accessToken + "\"");
-        using var response = await SendAsync(request, cancellationToken).ConfigureAwait(false);
+        using var response = await SendAsync(request, cancellationToken, requestReleasesListener: true).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
         await WaitForExitAsync(timeout, cancellationToken).ConfigureAwait(false);
         await CompleteLogAsync().ConfigureAwait(false);
@@ -407,6 +407,37 @@ public sealed class JellyfinHostProcess : IAsyncDisposable
                 + $"Expected process group {_processIdentity.ProcessGroupId}; observed listener groups: "
                 + (listenerGroups.Count == 0 ? "none" : string.Join(',', listenerGroups)) + ".");
         }
+    }
+
+    /// <summary>
+    /// Verifies the endpoint after a request which instructs the verified host to stop listening.
+    /// </summary>
+    /// <remarks>
+    /// Ownership was proven immediately before the request was sent. A successful shutdown response
+    /// lets the host close its listener and exit before this check runs, so a missing listener, a
+    /// closing socket that no process holds, or an exited host are expected outcomes. A listener now
+    /// held by any other process group is still rejected.
+    /// </remarks>
+    private void EnsureOwnsOrReleasedEndpoint()
+    {
+        var status = InspectListener(BaseAddress.Port, out var inode);
+        if (status == ListenerStatus.Missing)
+        {
+            return;
+        }
+
+        var listenerGroups = status == ListenerStatus.Valid ? GetListenerProcessGroups(inode!) : [];
+        if (status == ListenerStatus.Valid
+            && (listenerGroups.Count == 0 || listenerGroups.Contains(_processIdentity.ProcessGroupId)))
+        {
+            return;
+        }
+
+        throw new InvalidOperationException(
+            "The Jellyfin endpoint was taken over while the verified host released it; refusing to trust the response. "
+            + $"Listener validation: {status}. "
+            + $"Expected process group {_processIdentity.ProcessGroupId} or no owner; observed listener groups: "
+            + (listenerGroups.Count == 0 ? "none" : string.Join(',', listenerGroups)) + ".");
     }
 
     public static bool ProcessOwnsListeningPort(int processId, int port)
@@ -639,7 +670,10 @@ public sealed class JellyfinHostProcess : IAsyncDisposable
         await destination.FlushAsync().ConfigureAwait(false);
     }
 
-    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    private async Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request,
+        CancellationToken cancellationToken,
+        bool requestReleasesListener = false)
     {
         if (request.RequestUri is null || request.RequestUri.IsAbsoluteUri)
         {
@@ -651,7 +685,15 @@ public sealed class JellyfinHostProcess : IAsyncDisposable
         var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
         try
         {
-            EnsureOwnsEndpoint();
+            if (requestReleasesListener)
+            {
+                EnsureOwnsOrReleasedEndpoint();
+            }
+            else
+            {
+                EnsureOwnsEndpoint();
+            }
+
             if (response.Headers.Location is { IsAbsoluteUri: true })
             {
                 throw new InvalidOperationException("The verified Jellyfin endpoint attempted an absolute redirect.");
