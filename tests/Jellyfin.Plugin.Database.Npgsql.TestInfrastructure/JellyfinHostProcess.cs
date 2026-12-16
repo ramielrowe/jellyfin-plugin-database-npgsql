@@ -494,7 +494,7 @@ public sealed class JellyfinHostProcess : IAsyncDisposable
 
             try
             {
-                var processIdentity = LinuxProcessIdentity.Capture(processId);
+                using var processIdentity = LinuxProcessIdentity.Capture(processId);
                 foreach (var descriptor in Directory.EnumerateFiles(Path.Combine(processDirectory, "fd")))
                 {
                     if (string.Equals(new FileInfo(descriptor).LinkTarget, "socket:[" + inode + "]", StringComparison.Ordinal))

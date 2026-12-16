@@ -76,11 +76,9 @@ public static class ExternalCommand
                 ex);
         }
 
-        LinuxProcessIdentity? identity = null;
-        if (OperatingSystem.IsLinux())
-        {
-            identity = LinuxProcessIdentity.AwaitDedicatedGroup(process, TimeSpan.FromSeconds(1));
-        }
+        using var identity = OperatingSystem.IsLinux()
+            ? LinuxProcessIdentity.AwaitDedicatedGroup(process, TimeSpan.FromSeconds(1))
+            : null;
 
         var stdout = new StringBuilder();
         var stderr = new StringBuilder();
@@ -114,8 +112,15 @@ public static class ExternalCommand
         {
             if (OperatingSystem.IsLinux())
             {
-                var verifiedIdentity = identity ?? LinuxProcessIdentity.Capture(process.Id);
-                verifiedIdentity.TerminateTree(TerminationGracePeriod);
+                if (identity is not null)
+                {
+                    identity.TerminateTree(TerminationGracePeriod);
+                }
+                else
+                {
+                    using var capturedIdentity = LinuxProcessIdentity.Capture(process.Id);
+                    capturedIdentity.TerminateTree(TerminationGracePeriod);
+                }
             }
             else
             {

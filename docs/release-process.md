@@ -171,6 +171,11 @@ The test harness's post-response listener-ownership check no longer races
 Jellyfin's own exit after a successful graceful-shutdown request; see
 [test-infrastructure.md](test-infrastructure.md). That race reproduced on this
 machine with the unchanged 12.2 host as well, so it is independent of 12.4.
+CI then exposed a pidfd leak in the harness's listener-ownership scan, which
+opened one pidfd per running process on every check and never closed it: the
+integration process reached about 134,000 descriptors locally and exhausted the
+runner's 65,536 limit. With the leak fixed, the full integration project passed
+under an 8,192-descriptor limit with a peak of 266 open descriptors.
 
 Formatting, both container-workflow validation scripts, and the migration
 snapshot check passed. EF reported no pending model changes. The LinuxServer
