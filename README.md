@@ -55,8 +55,10 @@ There are three ways to get the plugin onto a server.
 2. **Use the Kubernetes seed image.** This is a small init container. It copies
    the plugin into your config volume before a normal LinuxServer Jellyfin
    container starts. See the [Kubernetes guide](docker/kubernetes/README.md).
-3. **Install the ZIP by hand.** The GitHub releases do not include a ZIP file
-   right now, so you will need to build it yourself. The steps are in
+3. **Install the ZIP by hand.** Download the plugin ZIP and its `.sha256` file
+   from the
+   [GitHub releases page](https://github.com/ramielrowe/jellyfin-plugin-database-npgsql/releases).
+   You can also build the ZIP yourself. The steps are in
    [Building from source](#building-from-source) below.
 
 Neither image is made or supported by LinuxServer.io or by the Jellyfin team.

@@ -205,6 +205,22 @@ with Linux descriptor-relative, no-follow operations.
 `tests/black-box-smoke.sh` still accepts a legacy `JELLYFIN_HOST_REPOSITORY`
 input for local development. The release verifier does not.
 
+## Publishing a release
+
+Publishing a GitHub release tagged `v<version>` starts three workflows:
+
+- `release-assets.yml` checks out the tag, runs `verify-release.sh`, and
+  attaches the ZIP, the PDB, and both `.sha256` files to the release. It also
+  adds build-provenance attestations. Asset names come from
+  `build/release-policy.json`. It refuses to replace an existing asset unless
+  the bytes are identical, so reruns are safe. To add assets to an existing
+  release, run it by hand with `workflow_dispatch` and the tag name.
+- `linuxserver-image.yml` and `kubernetes-seed-image.yml` publish the two
+  container images to GHCR.
+
+Each workflow fails if the tag does not match the version in
+`build/release-policy.json`.
+
 ## Workflow rules
 
 - Do not publish, push, tag, create a release, catalog entry, issue, or pull

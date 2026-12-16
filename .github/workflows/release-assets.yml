@@ -1,0 +1,155 @@
+name: Release plugin ZIP
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing published release tag to attach assets to (for example v0.1.6.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  # One publication per tag. Never cancel a run that may already be uploading.
+  group: release-assets-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      # Keep the NuGet cache path aligned with verify-release.sh.
+      NUGET_PACKAGES: ${{ github.workspace }}/.packages
+    outputs:
+      commit: ${{ steps.collect.outputs.commit }}
+    steps:
+      - name: Validate tag name
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] \
+            || { echo "FAIL: '$RELEASE_TAG' is not a vMAJOR.MINOR.BUILD.REVISION tag" >&2; exit 1; }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+      - name: Validate release contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(jq -er '.version' build/release-policy.json)
+          test "$RELEASE_TAG" = "v$version" \
+            || { echo "FAIL: tag $RELEASE_TAG does not match release-policy version $version" >&2; exit 1; }
+          test "$version" = "$(jq -er '.version' meta.json)"
+          grep -Fq "<Version>$version</Version>" Directory.Build.props
+      - uses: ./.github/actions/setup-dotnet-sdk
+        with:
+          cache-dependency-path: '**/packages.lock.json'
+      - name: Run canonical release qualification
+        run: ./scripts/verify-release.sh
+      - name: Collect and check release assets
+        id: collect
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          package=$(jq -er '.packageFile' build/release-policy.json)
+          checksum=$(jq -er '.checksumFile' build/release-policy.json)
+          symbol=$(jq -er '.symbolFile' build/release-policy.json)
+          symbol_checksum=$(jq -er '.symbolChecksumFile' build/release-policy.json)
+          (cd artifacts && sha256sum --check --strict "$checksum")
+          (cd artifacts/symbols && sha256sum --check --strict "$symbol_checksum")
+
+          expected=$(jq -er '.zipArtifacts[]' build/release-policy.json | sort)
+          actual=$(python3 -I -c 'import sys, zipfile; print("\n".join(sorted(zipfile.ZipFile(sys.argv[1]).namelist())))' \
+            "artifacts/$package")
+          test "$expected" = "$actual" \
+            || { echo "FAIL: $package does not contain exactly the release-policy allowlist" >&2; exit 1; }
+
+          out="$RUNNER_TEMP/release-assets"
+          mkdir "$out"
+          cp -- "artifacts/$package" "artifacts/$checksum" \
+            "artifacts/symbols/$symbol" "artifacts/symbols/$symbol_checksum" "$out/"
+          (cd "$out" && sha256sum --check --strict "$checksum" "$symbol_checksum")
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-assets
+          path: ${{ runner.temp }}/release-assets/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BUILT_COMMIT: ${{ needs.build.outputs.commit }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-assets
+          path: release-assets
+      - name: Check release target and asset checksums
+        shell: bash
+        working-directory: release-assets
+        run: |
+          set -euo pipefail
+          sha256sum --check --strict -- *.sha256
+          test "$(find . -maxdepth 1 -type f | wc -l)" -eq 4
+          tag_commit=$(gh api "repos/$GH_REPO/commits/$RELEASE_TAG" --jq .sha)
+          test "$tag_commit" = "$BUILT_COMMIT" \
+            || { echo "FAIL: $RELEASE_TAG now points at $tag_commit, but assets were built from $BUILT_COMMIT" >&2; exit 1; }
+          test "$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)" = false \
+            || { echo "FAIL: release $RELEASE_TAG is a draft" >&2; exit 1; }
+      - name: Attest release assets
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
+        with:
+          subject-path: |
+            release-assets/*.zip
+            release-assets/*.pdb
+      - name: Upload assets to the release
+        shell: bash
+        working-directory: release-assets
+        run: |
+          set -euo pipefail
+          existing=$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name')
+          compare_dir=$(mktemp -d "$RUNNER_TEMP/existing-assets.XXXXXX")
+          for file in *; do
+            if grep -Fxq -- "$file" <<<"$existing"; then
+              # Builds are reproducible, so a rerun must produce identical bytes.
+              # Never replace a published asset with different content.
+              gh release download "$RELEASE_TAG" --pattern "$file" --dir "$compare_dir"
+              cmp -- "$file" "$compare_dir/$file" \
+                || { echo "FAIL: release already has a different $file" >&2; exit 1; }
+              echo "$file is already attached with identical content"
+            else
+              gh release upload "$RELEASE_TAG" "$file"
+            fi
+          done
+      - name: Verify anonymous download
+        shell: bash
+        working-directory: release-assets
+        run: |
+          set -euo pipefail
+          download_dir=$(mktemp -d "$RUNNER_TEMP/anonymous-download.XXXXXX")
+          for file in *; do
+            curl --fail --silent --show-error --location --retry 5 --retry-all-errors \
+              --output "$download_dir/$file" \
+              "https://github.com/$GH_REPO/releases/download/$RELEASE_TAG/$file"
+            cmp -- "$file" "$download_dir/$file"
+          done
+          (cd "$download_dir" && sha256sum --check --strict -- *.sha256)
