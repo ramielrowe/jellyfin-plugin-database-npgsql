@@ -9,8 +9,8 @@ installation constraints below.**
 
 > This report supersedes the original exploratory result where it described
 > behavior not present in the current branch. The package supports only the
-> Jellyfin 12.2 ABI at the time of the original proof. The current 0.1.5.0
-> release targets the exact 12.3 ABI; see [release-process.md](release-process.md).
+> Jellyfin 12.2 ABI at the time of the original proof. The current 0.1.6.0
+> release targets the exact 12.4 ABI; see [release-process.md](release-process.md).
 > Provider migration backup and rollback have since landed;
 > stock full-system restore remains deliberately unsupported.
 

@@ -74,8 +74,9 @@ public sealed class EarlyLoadContractTests
     [InlineData(12, 2, 0, 0, false)]
     [InlineData(12, 2, 99, 0, false)]
     [InlineData(12, 1, 0, 0, false)]
-    [InlineData(12, 3, 0, 0, true)]
-    [InlineData(12, 3, 1, 0, false)]
+    [InlineData(12, 3, 0, 0, false)]
+    [InlineData(12, 4, 0, 0, true)]
+    [InlineData(12, 4, 1, 0, false)]
     [InlineData(13, 0, 0, 0, false)]
     public void SupportedHostGuardMatchesTheReleaseAbi(
         int major,

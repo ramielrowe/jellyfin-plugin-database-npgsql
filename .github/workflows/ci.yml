@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: jellyfin/jellyfin
-          ref: 06de749d435e2d0be0c5119a41f2300fdd7143e5
+          ref: 83d0d0e7f76e23e2e085c8ff67d28b772d35967d
           path: jellyfin
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -61,7 +61,7 @@ jobs:
           dotnet tests/Jellyfin.Plugin.Database.Npgsql.TestHarness/bin/Release/net10.0/Jellyfin.Plugin.Database.Npgsql.TestHarness.dll hash-publish ../host > .host-sha256
           dotnet tests/Jellyfin.Plugin.Database.Npgsql.TestHarness/bin/Release/net10.0/Jellyfin.Plugin.Database.Npgsql.TestHarness.dll hash-publish ../predecessor-host > .predecessor-host-sha256
           dotnet msbuild build/Package.proj -target:Package -property:Configuration=Release
-      - name: Qualify PostgreSQL and the 12.2 to 12.3 host upgrade
+      - name: Qualify PostgreSQL and the 12.2 to 12.4 host upgrade
         working-directory: plugin
         env:
           JELLYFIN_NPGSQL_TEST_USE_CONTAINER: 'true'

@@ -56,7 +56,7 @@ jobs:
           grep -Fq 'secretName: REPLACE_WITH_POSTGRES_PASSFILE_SECRET' docker/kubernetes/deployment.yaml
           grep -Fq 'defaultMode: 0400' docker/kubernetes/deployment.yaml
           grep -Fq 'pre-owned by `1000:1000`' docker/kubernetes/README.md
-          grep -Fq 'linuxserver/jellyfin:12.3ubu2604-ls56@sha256:4212ca390fbc6bd5002048d2d2ce2b8a5b1ad278ec4cbabe6519869117404308' docker/kubernetes/deployment.yaml
+          grep -Fq 'linuxserver/jellyfin:12.4ubu2604-ls63@sha256:649412fe26b130d0c1bb534d815f411f9cbf220f4fb4bb1d70b18d1c2a48f760' docker/kubernetes/deployment.yaml
           test "$(printf '%s\n' \
             Jellyfin.Plugin.Database.Npgsql.deps.json \
             Jellyfin.Plugin.Database.Npgsql.dll \

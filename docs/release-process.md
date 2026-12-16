@@ -6,9 +6,9 @@ by copying the tracked source into an isolated directory outside the checkout.
 
 ## Compatibility policy
 
-The `0.1.5.0` release is pinned to the exact Jellyfin database ABI `12.3.0.0`,
-the audited vanilla Jellyfin `12.3.0.0` host and its 49 code migrations, EF Core
-10.0.12, Npgsql/EF provider 10.0.3, .NET 10, and PostgreSQL 16.6. PostgreSQL 16.6
+The `0.1.6.0` release is pinned to the exact Jellyfin database ABI `12.4.0.0`,
+the audited vanilla Jellyfin `12.4.0.0` host and its 49 code migrations, EF Core
+10.0.14, Npgsql/EF provider 10.0.3, .NET 10, and PostgreSQL 16.6. PostgreSQL 16.6
 is the exact qualified server and the only version in the support matrix; the
 runtime startup guards verify the Jellyfin ABI, model, and package artifacts,
 not the PostgreSQL server version. A new Jellyfin release requires both ABI and
@@ -52,14 +52,14 @@ package rollback tests.
 
 ## Real PostgreSQL and pristine-host qualification
 
-Build the helper, hash an independently produced untouched Jellyfin 12.3
+Build the helper, hash an independently produced untouched Jellyfin 12.4
 publish, and pin that exact input:
 
 ```sh
 dotnet build tests/Jellyfin.Plugin.Database.Npgsql.TestHarness/Jellyfin.Plugin.Database.Npgsql.TestHarness.csproj \
   --configuration Release --no-restore
 dotnet tests/Jellyfin.Plugin.Database.Npgsql.TestHarness/bin/Release/net10.0/Jellyfin.Plugin.Database.Npgsql.TestHarness.dll \
-  hash-publish /path/to/vanilla-jellyfin-12.3-publish
+  hash-publish /path/to/vanilla-jellyfin-12.4-publish
 ```
 
 Independently publish and hash the original Jellyfin 12.2 host with the same
@@ -70,7 +70,7 @@ suite and fixture add their own concurrent process/database cases.
 ```sh
 export JELLYFIN_NPGSQL_TEST_USE_CONTAINER=true
 export JELLYFIN_NPGSQL_TEST_REQUIRED=true
-export JELLYFIN_NPGSQL_TEST_HOST_PUBLISH=/path/to/vanilla-jellyfin-12.3-publish
+export JELLYFIN_NPGSQL_TEST_HOST_PUBLISH=/path/to/vanilla-jellyfin-12.4-publish
 export JELLYFIN_NPGSQL_TEST_HOST_SHA256=REPLACE_WITH_HASH_FROM_HELPER
 export JELLYFIN_NPGSQL_TEST_PREDECESSOR_HOST_PUBLISH=/path/to/vanilla-jellyfin-12.2-publish
 export JELLYFIN_NPGSQL_TEST_PREDECESSOR_HOST_SHA256=REPLACE_WITH_PREDECESSOR_HASH_FROM_HELPER
@@ -93,7 +93,7 @@ installs only the final ZIP into a staged copy of the exact pristine host:
 
 ```sh
 export RUN_BLACK_BOX=true
-export JELLYFIN_HOST_PUBLISH=/path/to/vanilla-jellyfin-12.3-publish
+export JELLYFIN_HOST_PUBLISH=/path/to/vanilla-jellyfin-12.4-publish
 export JELLYFIN_HOST_SHA256=REPLACE_WITH_HASH_FROM_HELPER
 ./scripts/verify-release.sh
 ```
@@ -104,7 +104,7 @@ root, and proves the input is unchanged. Cleanup is performed by the ownership-
 checking C# harness. Do not replace it with ad-hoc recursive shell deletion.
 
 The package must be the canonical file
-`artifacts/jellyfin-plugin-database-npgsql_0.1.5.0.zip` and contain exactly the
+`artifacts/jellyfin-plugin-database-npgsql_0.1.6.0.zip` and contain exactly the
 seven entries in `build/release-policy.json`. Its adjacent `.zip.sha256` is in
 canonical SHA256SUMS form. The portable PDB and its own checksum live under
 `artifacts/symbols/`; the package builder verifies that the PDB debug identifier
@@ -123,11 +123,75 @@ and prove the branch consists only of upstream master plus standalone-plugin
 work. Do not publish, push, create a catalog entry, issue, or pull request as
 part of local qualification.
 
-Accepted limitations for `0.1.5.0` are exact Jellyfin 12.3/PostgreSQL 16.6 only;
+Accepted limitations for `0.1.6.0` are exact Jellyfin 12.4/PostgreSQL 16.6 only;
 no SQLite migration; no HA claim; no cross-server migration-backup portability;
 no qualified operator database restore; and fail-closed dashboard, API,
 scheduled, and startup full-system restore.
 
+
+## Local 12.4 qualification record — 2026-12-15
+
+Plugin `0.1.6.0` passed local qualification on Ubuntu 26.04 (kernel 7.0, its
+default uutils coreutils), linux-x64, SDK 10.0.403 and runtime 10.0.14.
+Qualification ran on branch `qualify-jellyfin-12.4` from base commit
+`d4c341bb96e6287402c2e5ca65ae2ad6e4af415f`. Both host inputs were independently
+published from Git archives of the pinned upstream tags with the same SDK.
+
+Upstream 12.4 (`v12.3..v12.4`) changes only the `Microsoft.*` package pins from
+10.0.12 to 10.0.14 and the version numbers; it touches no database, model, or
+code-migration source. The SDK pin moved from 10.0.401 to 10.0.403 so the host,
+plugin, and tests run on the 10.0.14 runtime that 12.4 targets; the stock
+LinuxServer 12.4 image also ships Jellyfin on runtime 10.0.14 with EF Core 10.0.14.
+
+| Input | Pinned identity |
+| --- | --- |
+| Jellyfin 12.4 | `83d0d0e7f76e23e2e085c8ff67d28b772d35967d` |
+| 12.4 publish SHA-256 | `7f7904a9164d65f2931088c5747af6216d99d6eac5d97af8e0c63f2d42cd72d1` |
+| Predecessor Jellyfin 12.2 | `ca0f16eb7c195f720a1493ed469a27c4657db0c6` |
+| 12.2 publish SHA-256 | `482866d615153c906accc08d3068c9a8fa3fe3e8a6d078273fed65f717547502` |
+| PostgreSQL | `16.6`, runtime `server_version_num = 160006` |
+| PostgreSQL manifest SHA-256 | `557fea37a744d5f4c8faab304b0a90858b53ab119735a88c131fd19dab802f36` |
+| LinuxServer base | `12.4ubu2604-ls63`, manifest `sha256:649412fe26b130d0c1bb534d815f411f9cbf220f4fb4bb1d70b18d1c2a48f760` |
+
+The Release build completed with zero warnings or errors. All 140 unit tests,
+114 integration tests, and seven Python audit tests passed. The fully configured
+PostgreSQL/host integration run had zero skips and exercised the 12.2-to-12.4
+cross-host upgrade, mismatched-provider rejection, matching-host rollback,
+restart, restore guard, concurrency, migration backup, and query/persistence
+cases. The complete finalized-model representations for 12.3 and 12.4 differ only
+in EF's `ProductVersion` annotation; see
+[model-compatibility.md](model-compatibility.md).
+
+The frozen predecessor's source tree, lock file, and migration lineage are
+unchanged. Its DLL and ZIP were rebuilt and re-pinned because the DLL's embedded
+PDB identity records the compiler and runtime, which moved with the SDK; three
+clean SDK 10.0.403 builds produced the identical DLL.
+
+The test harness's post-response listener-ownership check no longer races
+Jellyfin's own exit after a successful graceful-shutdown request; see
+[test-infrastructure.md](test-infrastructure.md). That race reproduced on this
+machine with the unchanged 12.2 host as well, so it is independent of 12.4.
+
+Formatting, both container-workflow validation scripts, and the migration
+snapshot check passed. EF reported no pending model changes. The LinuxServer
+image passed startup, PostgreSQL persistence, and restart; the Kubernetes seed
+passed the installer conflict matrix and stock-host PostgreSQL restart. The
+canonical release verifier passed its source and relocated audits, vulnerability
+checks, negative controls, ZIP/PDB byte reproducibility, and packaged-host
+black-box smoke test. No known vulnerable direct or transitive dependencies were
+reported.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `artifacts/jellyfin-plugin-database-npgsql_0.1.6.0.zip` | `b8ebac5724e66aee28c5660c30bb7c8179ea74fafbfb387c1f5a3cd0ac7fec96` |
+| `artifacts/symbols/Jellyfin.Plugin.Database.Npgsql.pdb` | `e3ffac4fd3974e520d258a4208d81c4d61b8a1196490a2a3c06fefa55620decb` |
+
+Retained local evidence is under `.artifacts/qualification-12.4/`, including the
+final build, package, integration, and release-verification logs (the last
+contains the black-box smoke evidence summary), container build and smoke logs,
+and both normalized model representations with their diff. This qualification adds no PostgreSQL schema migration and
+retains the limitations listed above. No release, registry image, catalog entry,
+or pull request was published.
 
 ## Local 12.3 qualification record — 2026-10-25
 

@@ -15,7 +15,7 @@ public sealed class DependencyContractTests
 
         Assert.NotNull(jellyfinVersion);
         Assert.Equal(12, jellyfinVersion.Major);
-        Assert.Equal(3, jellyfinVersion.Minor);
+        Assert.Equal(4, jellyfinVersion.Minor);
         Assert.Equal(10, typeof(DbContext).Assembly.GetName().Version?.Major);
         Assert.Equal(10, typeof(NpgsqlConnection).Assembly.GetName().Version?.Major);
         Assert.Equal(10, typeof(NpgsqlDbContextOptionsBuilder).Assembly.GetName().Version?.Major);

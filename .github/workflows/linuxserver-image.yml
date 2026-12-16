@@ -42,7 +42,7 @@ jobs:
           grep -Fq "<Version>$version</Version>" Directory.Build.props
           grep -Fq "ARG PLUGIN_VERSION=$version" docker/linuxserver/Dockerfile
           grep -Fq "ARG INSTALLATION_DIRECTORY=\"$install_directory\"" docker/linuxserver/Dockerfile
-          grep -Fq "linuxserver/jellyfin:12.3ubu2604-ls56@sha256:4212ca390fbc6bd5002048d2d2ce2b8a5b1ad278ec4cbabe6519869117404308" docker/linuxserver/Dockerfile
+          grep -Fq "linuxserver/jellyfin:12.4ubu2604-ls63@sha256:649412fe26b130d0c1bb534d815f411f9cbf220f4fb4bb1d70b18d1c2a48f760" docker/linuxserver/Dockerfile
           grep -Fq 'org.opencontainers.image.licenses="GPL-3.0-only"' docker/linuxserver/Dockerfile
           grep -Fq "plugin \`$version\`" docker/linuxserver/README.md
           grep -Fq "\`$target_abi\`" docker/linuxserver/README.md

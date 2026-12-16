@@ -10,11 +10,11 @@ change it between releases.
 
 ## Compatibility baseline
 
-The supported production matrix is deliberately narrow: plugin `0.1.5.0`, exact
-Jellyfin database ABI `12.3.0.0` (the vanilla Jellyfin `12.3.0.0` host), and
+The supported production matrix is deliberately narrow: plugin `0.1.6.0`, exact
+Jellyfin database ABI `12.4.0.0` (the vanilla Jellyfin `12.4.0.0` host), and
 PostgreSQL `16.6`. The release project targets .NET 10, compiles against the
-published `Jellyfin.Database.Implementations` 12.3.0 contract, and pins EF Core
-10.0.12 and Npgsql 10.0.3. No other Jellyfin or PostgreSQL version is supported
+published `Jellyfin.Database.Implementations` 12.4.0 contract, and pins EF Core
+10.0.14 and Npgsql 10.0.3. No other Jellyfin or PostgreSQL version is supported
 by this release, even if it appears to start. The runtime startup guards enforce
 the exact Jellyfin ABI, model, and package artifacts; PostgreSQL 16.6 is the
 exact qualified server and support target, not a server version enforced at
@@ -47,15 +47,16 @@ preliminary migration container can change PostgreSQL.
 ## Installation and version selection
 
 Extract one complete release ZIP into the exact versioned directory
-`Npgsql Database_0.1.5.0`. In `database.xml`, select `PLUGIN_PROVIDER`, set
+`Npgsql Database_0.1.6.0`. In `database.xml`, select `PLUGIN_PROVIDER`, set
 `PluginName` to that exact directory name, and set `PluginAssembly` to
 `Jellyfin.Plugin.Database.Npgsql.dll`. The plugin validates the exact directory
 because vanilla Jellyfin uses a prefix search; this prevents a leftover older or
 similarly named folder from silently selecting an unintended binary.
 
-For a 12.2-to-12.3 host upgrade, install plugin `0.1.5.0` and update Jellyfin
-together while the service is stopped. Plugin `0.1.4.0` remains specific to
-12.2; the 12.3 qualification adds no PostgreSQL schema migration.
+For a 12.3-to-12.4 host upgrade, install plugin `0.1.6.0` and update Jellyfin
+together while the service is stopped. Plugin `0.1.5.0` remains specific to
+12.3, and `0.1.4.0` to 12.2; neither the 12.3 nor the 12.4 qualification adds a
+PostgreSQL schema migration.
 
 For upgrades or rollback, verify the checksum and exact seven-file allowlist,
 extract into a fresh unique staging directory, and atomically rename the
@@ -101,7 +102,7 @@ configuration is:
 <DatabaseConfigurationOptions>
   <DatabaseType>PLUGIN_PROVIDER</DatabaseType>
   <CustomProviderOptions>
-    <PluginName>Npgsql Database_0.1.5.0</PluginName>
+    <PluginName>Npgsql Database_0.1.6.0</PluginName>
     <PluginAssembly>Jellyfin.Plugin.Database.Npgsql.dll</PluginAssembly>
     <ConnectionString>Host=db.example;Database=jellyfin;Username=jellyfin_runtime;Passfile=/run/secrets/jellyfin-pgpass;SSL Mode=VerifyFull;Root Certificate=/run/secrets/postgresql-root.crt</ConnectionString>
     <Options>

@@ -5,17 +5,17 @@ Date: 2026-10-09
 Bead: `jellyfin-38k.7`
 
 The release assembly owns a PostgreSQL-only EF migration lineage for the exact
-vanilla Jellyfin 12.3 model finalized by the provider. It does not copy the
+vanilla Jellyfin 12.4 model finalized by the provider. It does not copy the
 discarded built-in PostgreSQL migrations: the checked-in baseline and snapshot
 were originally generated from published Jellyfin 12.2 packages through the
-standalone design-time project. The 12.3 model retains that schema and lineage. They contain the five shadow `InternId` properties and no host-added
+standalone design-time project. The 12.3 and 12.4 models retain that schema and lineage. They contain the five shadow `InternId` properties and no host-added
 digest CLR members.
 
 The design project is `tools/Jellyfin.Plugin.Database.Npgsql.Migrations`. It is
 not packaged. Its `IDesignTimeDbContextFactory<JellyfinDbContext>` uses the
 published Jellyfin database contract plus the provider's production model
 services, so the workflow remains valid after this directory is moved to its own
-repository. A local .NET tool manifest pins `dotnet-ef` 10.0.12. Run:
+repository. A local .NET tool manifest pins `dotnet-ef` 10.0.14. Run:
 
 ```sh
 ./scripts/verify-migrations.sh
@@ -79,10 +79,11 @@ Vanilla Jellyfin deliberately stores code-migration IDs and EF migration IDs in
 the same `__EFMigrationsHistory` table. The plugin's IDs use their own timestamp
 and names and preserve unrelated history rows on upgrade or downgrade.
 
-This release pins all 49 Jellyfin 12.3 code-migration IDs in
+This release pins all 49 Jellyfin 12.4 code-migration IDs in
 `NpgsqlHostMigrationAudit`. The classification was audited against the migration
-attributes in the exact supported Jellyfin 12.3 source commit
-`06de749d435e2d0be0c5119a41f2300fdd7143e5`: five routines have
+attributes in the exact supported Jellyfin 12.4 source commit
+`83d0d0e7f76e23e2e085c8ff67d28b772d35967d`, whose migration set is unchanged
+from 12.3: five routines have
 `RunMigrationOnSetup = true`, and the other 44 are seeded into history on a fresh
 setup. Provider initialization reflects the loaded `jellyfin` assembly and
 rejects additions, removals, and duplicates before reading configuration or

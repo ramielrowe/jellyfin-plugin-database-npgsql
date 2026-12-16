@@ -696,7 +696,7 @@ public sealed class StockServerLifecycleTests
                     await mismatched.WaitForExpectedStartupFailureAsync(TimeSpan.FromSeconds(30), cancellationToken);
                     await mismatched.TerminateAsync();
                     Assert.Contains(
-                        "supports Jellyfin database ABI 12.2.x; the host loaded 12.3.0.0",
+                        "supports Jellyfin database ABI 12.2.x; the host loaded 12.4.0.0",
                         ReadCollectedLogs(layout),
                         StringComparison.Ordinal);
                     Assert.Equal(upgradedHistory, await ReadHistoryAsync(database.RuntimeConnectionString, cancellationToken));

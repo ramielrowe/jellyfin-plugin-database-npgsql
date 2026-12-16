@@ -30,7 +30,7 @@ public sealed class NpgsqlPluginServiceRegistrator : IPluginServiceRegistrator
         if (stockDescriptor.Lifetime != ServiceLifetime.Singleton)
         {
             throw new NotSupportedException(
-                "The Jellyfin backup-service lifetime differs from the audited 12.3 singleton contract; the Npgsql restore guard was not installed.");
+                "The Jellyfin backup-service lifetime differs from the audited 12.4 singleton contract; the Npgsql restore guard was not installed.");
         }
 
         serviceCollection.Remove(stockDescriptor);

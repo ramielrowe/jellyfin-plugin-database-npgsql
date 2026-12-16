@@ -8,7 +8,7 @@ The parity suite has two independent layers. `PersistenceParityTests` uses only
 the published `JellyfinDbContext`, entity types, and provider interfaces. It
 runs a stable SQLite baseline and compares its complete observable result with
 two separately created PostgreSQL databases. `StockServerPersistenceParityTests`
-installs the release ZIP into an integrity-pinned, unmodified Jellyfin 12.3
+installs the release ZIP into an integrity-pinned, unmodified Jellyfin 12.4
 publish and exercises the internal repositories and services through public
 HTTP APIs and a real NFO/STRM media scan. Neither layer references a Jellyfin
 server project, internal type, copied repository implementation, or

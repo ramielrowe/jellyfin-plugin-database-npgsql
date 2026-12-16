@@ -2,12 +2,12 @@
   "version": "0.0.9.0",
   "historicalSourceCommit": "f7575d769132236431388eddbcd13525d4507150",
   "sourceSha256": "359ffeb044af5337c992d1de98bf7fe469d86548a3345d67d7a15b9118d24efc",
-  "assemblySha256": "5d8f95fc84305c385264bf4ba552774b9f2fb751bf72ab67991a1cfd73d470f1",
-  "packageSha256": "699c62340f84d8cb7613a17b19d2107adbec313a33c6fe813423d9baf2dd4844",
+  "assemblySha256": "787e74db0277e698d101fa3d8d128cdf4d980decb8d518bf5227a81b40c2c6dd",
+  "packageSha256": "4c1442206ac27ba436d118a223334c4d6c0786fad9d2a8b1db0b1f4ca48778a6",
   "toolchain": {
-    "sdkVersion": "10.0.401",
-    "compilerVersion": "5.9.0-1.26423.113+e34a38d2ae1fc26406a317517196e55c68ff83ab",
-    "runtimeVersion": "10.0.12-servicing.26422.108+95017c711e6afc1085133d440e42b4bd78155701"
+    "sdkVersion": "10.0.403",
+    "compilerVersion": "5.9.0-1.26523.112+5a2162bea6845eabc1fc721624a43568c65db3b1",
+    "runtimeVersion": "10.0.14-servicing.26522.126+0427b9abbead3fa64c6655eb4290c537397131fa"
   },
   "lastMigration": "20261009061446_AddActivityLogTypeDateIndex",
   "expectedHistoryRows": 51,

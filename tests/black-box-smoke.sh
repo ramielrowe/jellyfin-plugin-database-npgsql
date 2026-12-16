@@ -353,7 +353,7 @@ reserve_port POSTGRES_PORT POSTGRES_PORT_LEASE_FD "${POSTGRES_PORT:-}"
 reserve_port HTTP_PORT HTTP_PORT_LEASE_FD "${HTTP_PORT:-}"
 reserve_port HTTPS_PORT HTTPS_PORT_LEASE_FD "${HTTPS_PORT:-}"
 [ "$HTTP_PORT" != "$HTTPS_PORT" ] || { echo "FAIL: HTTP_PORT and HTTPS_PORT must be distinct" >&2; exit 1; }
-JELLYFIN_HOST_COMMIT="${JELLYFIN_HOST_COMMIT:-06de749d435e2d0be0c5119a41f2300fdd7143e5}"
+JELLYFIN_HOST_COMMIT="${JELLYFIN_HOST_COMMIT:-83d0d0e7f76e23e2e085c8ff67d28b772d35967d}"
 UNSUPPORTED_HOST_COMMIT="${UNSUPPORTED_HOST_COMMIT:-284997ebe28678ebca971f9f64fcfe02976ed937}"
 POSTGRES_IMAGE="${POSTGRES_IMAGE:-public.ecr.aws/docker/library/postgres:16.6@sha256:557fea37a744d5f4c8faab304b0a90858b53ab119735a88c131fd19dab802f36}"
 if [[ ! "$POSTGRES_IMAGE" =~ ^[^[:space:]]+@sha256:[0-9a-fA-F]{64}$ ]]; then
@@ -365,8 +365,8 @@ NUGET_HTTP_CACHE_PATH="$PLUGIN_ROOT/.nuget-http"
 PLUGIN_PROJECT="$PLUGIN_ROOT/src/Jellyfin.Plugin.Database.Npgsql/Jellyfin.Plugin.Database.Npgsql.csproj"
 HASH_HELPER_PROJECT="$PLUGIN_ROOT/tests/Jellyfin.Plugin.Database.Npgsql.TestHarness/Jellyfin.Plugin.Database.Npgsql.TestHarness.csproj"
 HASH_HELPER="$PLUGIN_ROOT/tests/Jellyfin.Plugin.Database.Npgsql.TestHarness/bin/Release/net10.0/Jellyfin.Plugin.Database.Npgsql.TestHarness.dll"
-PACKAGE_ZIP="$PLUGIN_ROOT/artifacts/jellyfin-plugin-database-npgsql_0.1.5.0.zip"
-PLUGIN_FOLDER_NAME="Npgsql Database_0.1.5.0"
+PACKAGE_ZIP="$PLUGIN_ROOT/artifacts/jellyfin-plugin-database-npgsql_0.1.6.0.zip"
+PLUGIN_FOLDER_NAME="Npgsql Database_0.1.6.0"
 PLUGIN_FOLDER="$RUN_ROOT/runtime/data/plugins/$PLUGIN_FOLDER_NAME"
 AMBIGUOUS_PLUGIN_FOLDER="$RUN_ROOT/runtime/data/plugins/$PLUGIN_FOLDER_NAME-ambiguous"
 OLD_PLUGIN_FOLDER="$RUN_ROOT/runtime/data/plugins/Npgsql Database_0.0.9.0"
@@ -609,7 +609,7 @@ assert_host_owns_listener() {
     listener_pid=$(ss -H -ltnp "sport = :$port" 2>/dev/null \
         | sed -n 's/.*127\.0\.0\.1:'"$port"'.*pid=\([0-9][0-9]*\),.*/\1/p' | head -n 1)
     if [ -z "$listener_pid" ]; then
-        # Jellyfin 12.3 reports startup progress from a temporary setup server on
+        # Jellyfin 12.4 reports startup progress from a temporary setup server on
         # the same port and stops it before the main host binds, so during startup
         # the listener can vanish between two probes. Only a listener that is
         # present but not attributable to the loopback host is an error then.
@@ -1082,7 +1082,7 @@ password = open(password_file, encoding="utf-8").read()
 root = ET.Element("DatabaseConfigurationOptions")
 ET.SubElement(root, "DatabaseType").text = "PLUGIN_PROVIDER"
 custom = ET.SubElement(root, "CustomProviderOptions")
-ET.SubElement(custom, "PluginName").text = "Npgsql Database_0.1.5.0"
+ET.SubElement(custom, "PluginName").text = "Npgsql Database_0.1.6.0"
 ET.SubElement(custom, "PluginAssembly").text = "Jellyfin.Plugin.Database.Npgsql.dll"
 ET.SubElement(custom, "ConnectionString").text = f"Host=127.0.0.1;Port={port};Database=jellyfin;Username=jellyfin;Password={password};Maximum Pool Size=4"
 ET.SubElement(custom, "Options")
@@ -1145,7 +1145,7 @@ sed 's/"status": "Active"/"status": "Disabled"/' "$PLUGIN_ROOT/meta.json" >"$AMB
 if [ "$HOST_INPUT_MODE" = "legacy-repository" ] || [ -n "$UNSUPPORTED_HOST_PUBLISH" ]; then
     start_unsupported_host "$RUN_ROOT/unsupported-abi.log"
     wait_for_host_exit || fail "unsupported vanilla Jellyfin host did not stop after the ABI guard"
-    grep -F "supports Jellyfin database ABI 12.3.0.0; the host loaded 13.0.0.0" "$RUN_ROOT/unsupported-abi.log" >/dev/null \
+    grep -F "supports Jellyfin database ABI 12.4.0.0; the host loaded 13.0.0.0" "$RUN_ROOT/unsupported-abi.log" >/dev/null \
         || fail "unsupported host ABI failure did not identify the supported and loaded versions"
     grep -F "No database connection was attempted" "$RUN_ROOT/unsupported-abi.log" >/dev/null \
         || fail "unsupported host ABI failure did not state its pre-connection boundary"
@@ -1395,10 +1395,10 @@ start_host \
 # implements the complete backup contract, so it deliberately runs the same
 # successful migration, restore, restart, and public-API proof as the full path.
 
-wait_for_health "$HTTP_PORT" || fail "vanilla Jellyfin 12.3 did not become healthy"
+wait_for_health "$HTTP_PORT" || fail "vanilla Jellyfin 12.4 did not become healthy"
 assert_loopback_listener "$HTTP_PORT"
 assert_host_remains_healthy "$HTTP_PORT" "$RUN_ROOT/first-start.log"
-grep -q 'Npgsql database provider 0.1.5.0 loaded.*in Default' "$RUN_ROOT/first-start.log" \
+grep -q 'Npgsql database provider 0.1.6.0 loaded.*in Default' "$RUN_ROOT/first-start.log" \
     || fail "provider was not loaded in the default load context"
 assert_log_origin "$RUN_ROOT/first-start.log" "provider" "$PLUGIN_FOLDER/Jellyfin.Plugin.Database.Npgsql.dll"
 assert_log_origin "$RUN_ROOT/first-start.log" "Npgsql EF" "$PLUGIN_FOLDER/Npgsql.EntityFrameworkCore.PostgreSQL.dll"
@@ -1524,9 +1524,9 @@ assert_pristine_host_unchanged
     echo "host_commit=$JELLYFIN_HOST_COMMIT"
     echo "unsupported_host_commit=$UNSUPPORTED_HOST_COMMIT"
     echo "host_version=$(dotnet "$RUN_ROOT/host-publish/jellyfin.dll" --version 2>&1 | head -n 1)"
-    echo "plugin_database_reference=12.3.0"
+    echo "plugin_database_reference=12.4.0"
     echo "dotnet_sdk=$(dotnet --version)"
-    echo "ef_core=10.0.12"
+    echo "ef_core=10.0.14"
     echo "npgsql_ef=10.0.3"
     echo "postgres_image=$POSTGRES_IMAGE"
     echo "postgres_image_id=$(docker image inspect "$POSTGRES_IMAGE" --format '{{.Id}}')"

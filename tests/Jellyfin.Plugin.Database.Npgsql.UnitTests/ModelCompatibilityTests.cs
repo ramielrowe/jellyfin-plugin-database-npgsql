@@ -84,7 +84,7 @@ public sealed class ModelCompatibilityTests
         var model = context.GetService<IDesignTimeModel>().Model;
 
         Assert.Equal(
-            "87276F4BCA673CC9920AAC1108ED6CB2727951343FB30A6896C1E0A6536D637F",
+            "584F4C32BA6C0AC559EAD1E43DAF77C6B0B4BDDA8C4CB6BABDAD3B8647918DCB",
             NpgsqlFinalizedModelContract.ExpectedSha256);
         Assert.Equal(NpgsqlModelCustomizer.ModelContract, model[NpgsqlModelCustomizer.ModelContractAnnotation]);
     }

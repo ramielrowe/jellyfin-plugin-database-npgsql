@@ -13,7 +13,7 @@ public static class PluginMetadata
 #if NPGSQL_PREDECESSOR_FIXTURE
     public const string Version = "0.0.9.0";
 #else
-    public const string Version = "0.1.5.0";
+    public const string Version = "0.1.6.0";
 #endif
 
     /// <summary>
@@ -40,7 +40,7 @@ public static class PluginMetadata
     /// <summary>
     /// Gets the supported Jellyfin database ABI family.
     /// </summary>
-    public const string SupportedDatabaseAbi = "12.3.0.0";
+    public const string SupportedDatabaseAbi = "12.4.0.0";
 
     /// <summary>
     /// Gets the permanent plugin identifier recorded in <c>build.yaml</c>.
